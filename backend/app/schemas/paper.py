@@ -4,35 +4,38 @@ from pydantic import BaseModel, Field, model_validator
 
 
 class PaperResetRequest(BaseModel):
-    symbol: str = Field(..., min_length=1, description="标的代码")
-    initial_cash: float = Field(100000, gt=0, description="模拟初始资金")
-    short_window: int = Field(5, ge=1, description="短均线周期")
-    long_window: int = Field(20, ge=2, description="长均线周期")
-    fee_rate: float = Field(0.0003, ge=0, le=0.1, description="手续费率")
-    slippage_rate: float = Field(0.0002, ge=0, le=0.1, description="滑点率")
+    symbol: str = Field(..., min_length=1)
+    data_source: str = Field("local", description="local 或 akshare_history")
+    initial_cash: float = Field(100000, gt=0)
+    short_window: int = Field(5, ge=1)
+    long_window: int = Field(20, ge=2)
+    fee_rate: float = Field(0.0003, ge=0, le=0.1)
+    slippage_rate: float = Field(0.0002, ge=0, le=0.1)
 
     @model_validator(mode="after")
-    def validate_windows(self):
+    def validate_payload(self):
         if self.short_window >= self.long_window:
             raise ValueError("短均线周期必须小于长均线周期")
+        if self.data_source not in {"local", "akshare_history"}:
+            raise ValueError("data_source 只支持 local 或 akshare_history")
         return self
 
 
 class PaperStepRequest(BaseModel):
-    symbol: str = Field(..., min_length=1, description="标的代码")
-    auto_strategy: bool = Field(True, description="是否启用双均线自动模拟下单")
+    symbol: str = Field(..., min_length=1)
+    auto_strategy: bool = True
 
 
 class PaperRunRequest(BaseModel):
-    symbol: str = Field(..., min_length=1, description="标的代码")
-    steps: int = Field(20, ge=1, le=500, description="连续回放 K 线数量，最多 500")
-    auto_strategy: bool = Field(True, description="是否启用双均线自动模拟下单")
+    symbol: str = Field(..., min_length=1)
+    steps: int = Field(20, ge=1, le=500)
+    auto_strategy: bool = True
 
 
 class PaperManualOrderRequest(BaseModel):
-    symbol: str = Field(..., min_length=1, description="标的代码")
-    side: str = Field(..., description="BUY 或 SELL")
-    quantity: int = Field(..., ge=1, description="模拟下单数量")
+    symbol: str = Field(..., min_length=1)
+    side: str = Field(...)
+    quantity: int = Field(..., ge=1)
 
     @model_validator(mode="after")
     def validate_side(self):

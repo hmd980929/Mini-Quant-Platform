@@ -8,8 +8,8 @@ from app.db import init_db
 
 app = FastAPI(
     title="Mini Quant Platform API",
-    description="学习版量化交易回测 + 模拟实盘平台 API",
-    version="1.1.0",
+    description="学习版量化交易回测 + 真实行情 + 模拟实盘平台 API",
+    version="1.2.0",
 )
 
 app.add_middleware(
@@ -28,7 +28,7 @@ def on_startup():
 
 @app.get("/health")
 def health_check():
-    return {"status": "ok", "message": "Mini Quant Platform API is running"}
+    return {"status": "ok", "message": "Mini Quant Platform API is running", "version": "1.2.0"}
 
 
 app.include_router(market_router, prefix="/api/market", tags=["market"])

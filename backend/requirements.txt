@@ -3,3 +3,4 @@ uvicorn[standard]==0.32.1
 pandas==2.2.3
 python-multipart==0.0.19
 pydantic==2.10.4
+akshare

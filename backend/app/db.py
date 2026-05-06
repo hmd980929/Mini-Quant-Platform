@@ -42,7 +42,27 @@ def init_db() -> None:
                 row_count INTEGER NOT NULL DEFAULT 0,
                 start_date TEXT,
                 end_date TEXT,
+                source TEXT NOT NULL DEFAULT 'csv',
                 created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+                updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+            );
+
+            CREATE TABLE IF NOT EXISTS realtime_quote_cache (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                symbol TEXT NOT NULL UNIQUE,
+                name TEXT,
+                price REAL,
+                change_percent REAL,
+                change_amount REAL,
+                open_price REAL,
+                high_price REAL,
+                low_price REAL,
+                prev_close REAL,
+                volume REAL,
+                amount REAL,
+                source TEXT NOT NULL DEFAULT 'akshare',
+                quote_time TEXT DEFAULT CURRENT_TIMESTAMP,
+                raw_json TEXT,
                 updated_at TEXT DEFAULT CURRENT_TIMESTAMP
             );
 
@@ -83,6 +103,7 @@ def init_db() -> None:
             CREATE TABLE IF NOT EXISTS paper_session (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 symbol TEXT NOT NULL UNIQUE,
+                data_source TEXT NOT NULL DEFAULT 'local',
                 initial_cash REAL NOT NULL,
                 cash REAL NOT NULL,
                 position INTEGER NOT NULL DEFAULT 0,

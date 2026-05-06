@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-import json
-
 import pandas as pd
 from fastapi import APIRouter, HTTPException
 
@@ -17,8 +15,7 @@ def run_backtest(payload: BacktestRequest):
     symbol = payload.symbol.strip()
     file_path = UPLOAD_DIR / f"{symbol}.csv"
     if not file_path.exists():
-        raise HTTPException(status_code=404, detail="未找到该标的的行情文件，请先上传 CSV")
-
+        raise HTTPException(status_code=404, detail="未找到该标的行情文件，请先上传 CSV 或在真实行情页拉取历史行情")
     try:
         df = pd.read_csv(file_path)
         config = BacktestConfig(
@@ -44,55 +41,26 @@ def run_backtest(payload: BacktestRequest):
                 fee_rate, slippage_rate, start_date, end_date,
                 final_equity, total_return, annual_return, max_drawdown,
                 win_rate, trade_count, status
-            )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
-                symbol,
-                "MA_CROSS",
-                payload.initial_cash,
-                payload.short_window,
-                payload.long_window,
-                payload.fee_rate,
-                payload.slippage_rate,
-                payload.start_date,
-                payload.end_date,
-                result["final_equity"],
-                result["total_return"],
-                result["annual_return"],
-                result["max_drawdown"],
-                result["win_rate"],
-                result["trade_count"],
-                "success",
+                symbol, "MA_CROSS", payload.initial_cash, payload.short_window, payload.long_window,
+                payload.fee_rate, payload.slippage_rate, payload.start_date, payload.end_date,
+                result["final_equity"], result["total_return"], result["annual_return"], result["max_drawdown"],
+                result["win_rate"], result["trade_count"], "success",
             ),
         )
         task_id = cursor.lastrowid
-
         for trade in result["trades"]:
             conn.execute(
                 """
-                INSERT INTO backtest_trade(
-                    task_id, trade_date, trade_type, price, quantity, amount, fee, pnl
-                )
+                INSERT INTO backtest_trade(task_id, trade_date, trade_type, price, quantity, amount, fee, pnl)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                 """,
-                (
-                    task_id,
-                    trade["date"],
-                    trade["type"],
-                    trade["price"],
-                    trade["quantity"],
-                    trade["amount"],
-                    trade["fee"],
-                    trade.get("pnl"),
-                ),
+                (task_id, trade["date"], trade["type"], trade["price"], trade["quantity"], trade["amount"], trade["fee"], trade.get("pnl")),
             )
         conn.commit()
-
-    result["task_id"] = task_id
-    result["symbol"] = symbol
-    result["strategy_name"] = "MA_CROSS"
-    return result
+    return {**result, "task_id": task_id, "symbol": symbol, "strategy_name": "MA_CROSS"}
 
 
 @router.get("/tasks")
@@ -115,15 +83,9 @@ def list_backtest_tasks():
 @router.get("/tasks/{task_id}")
 def get_backtest_task(task_id: int):
     with get_connection() as conn:
-        task = conn.execute(
-            """
-            SELECT * FROM backtest_task WHERE id = ?
-            """,
-            (task_id,),
-        ).fetchone()
+        task = conn.execute("SELECT * FROM backtest_task WHERE id = ?", (task_id,)).fetchone()
         if not task:
             raise HTTPException(status_code=404, detail="未找到回测任务")
-
         trades = conn.execute(
             """
             SELECT trade_date as date, trade_type as type, price, quantity, amount, fee, pnl
@@ -133,8 +95,4 @@ def get_backtest_task(task_id: int):
             """,
             (task_id,),
         ).fetchall()
-
-    return {
-        "task": dict(task),
-        "trades": [dict(row) for row in trades],
-    }
+    return {"task": dict(task), "trades": [dict(row) for row in trades]}
